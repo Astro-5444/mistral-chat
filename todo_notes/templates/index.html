@@ -1,0 +1,1806 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local Todo &amp; Notes</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f1115;
+      --panel: #171a21;
+      --panel-raised: #1e222b;
+      --panel-hover: #242936;
+      --text: #e7eaf0;
+      --muted: #9aa4b5;
+      --border: #2b313d;
+      --accent: #8aa4ff;
+      --accent-strong: #6f8cff;
+      --danger: #ff8a80;
+      --success: #83dfa9;
+      --warning: #f2c66d;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+    }
+
+    button {
+      color: inherit;
+      cursor: pointer;
+    }
+
+    input,
+    textarea,
+    select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      padding: 9px 10px;
+      outline: none;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(138, 164, 255, 0.16);
+    }
+
+    textarea {
+      resize: vertical;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel-raised);
+      padding: 8px 10px;
+    }
+
+    button:hover {
+      background: var(--panel-hover);
+    }
+
+    button.primary {
+      border-color: transparent;
+      background: var(--accent-strong);
+      color: #0b1020;
+      font-weight: 700;
+    }
+
+    button.primary:hover {
+      background: var(--accent);
+    }
+
+    button.danger {
+      color: var(--danger);
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 220px minmax(300px, 380px) minmax(0, 1fr);
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 0;
+      padding: 18px 14px;
+      overflow-y: auto;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 0 4px 6px;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      border-radius: 9px;
+      background: var(--accent-strong);
+      color: #0b1020;
+    }
+
+    .sidebar-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .sidebar-actions button {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    kbd {
+      border: 1px solid var(--border);
+      border-bottom-width: 2px;
+      border-radius: 4px;
+      padding: 0 4px;
+      color: var(--muted);
+      font-size: 11px;
+      font-family: inherit;
+    }
+
+    .nav,
+    .tag-list {
+      display: grid;
+      gap: 4px;
+    }
+
+    .nav button,
+    .tag-button {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-color: transparent;
+      background: transparent;
+      color: var(--muted);
+      text-align: left;
+    }
+
+    .nav button:hover,
+    .tag-button:hover {
+      background: var(--panel-raised);
+      color: var(--text);
+    }
+
+    .nav button.active,
+    .tag-button.active {
+      background: rgba(138, 164, 255, 0.13);
+      color: var(--accent);
+    }
+
+    .count {
+      min-width: 22px;
+      border-radius: 999px;
+      background: var(--panel-raised);
+      padding: 1px 6px;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .sidebar-section h2,
+    .editor h2 {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .sidebar-footer {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .sidebar-footer button {
+      padding: 7px 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .list-pane {
+      display: flex;
+      min-width: 0;
+      min-height: 0;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .list-header {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 10px;
+      padding: 18px 16px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .list-header h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .list-header p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .search-wrap {
+      grid-column: 1 / -1;
+      position: relative;
+    }
+
+    .search-wrap input {
+      padding-right: 34px;
+    }
+
+    .search-wrap span {
+      position: absolute;
+      top: 50%;
+      right: 10px;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .sidebar-toggle,
+    .mobile-back {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+    }
+
+    .list {
+      min-height: 0;
+      flex: 1;
+      padding: 12px;
+      overflow-y: auto;
+    }
+
+    .item-card {
+      margin-bottom: 9px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--panel);
+      transition: border-color 120ms ease, background 120ms ease, opacity 120ms ease;
+    }
+
+    .item-card:hover {
+      background: var(--panel-raised);
+    }
+
+    .item-card.selected {
+      border-color: var(--accent);
+    }
+
+    .item-card.completed {
+      opacity: 0.68;
+    }
+
+    .item-card.completed .item-title {
+      text-decoration: line-through;
+    }
+
+    .item-card.drag-over {
+      border-color: var(--accent);
+      opacity: 0.55;
+    }
+
+    .item-card[draggable="true"] {
+      cursor: grab;
+    }
+
+    .item-main {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px;
+    }
+
+    .item-body {
+      min-width: 0;
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .item-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .item-title {
+      margin: 0;
+      overflow-wrap: anywhere;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .item-excerpt {
+      display: -webkit-box;
+      margin: 5px 0 0;
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+
+    .item-meta,
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+    }
+
+    .badge,
+    .tag {
+      border-radius: 999px;
+      padding: 2px 7px;
+      background: var(--panel-hover);
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .badge.high {
+      color: var(--danger);
+    }
+
+    .badge.medium {
+      color: var(--warning);
+    }
+
+    .badge.low {
+      color: var(--success);
+    }
+
+    .badge.overdue {
+      color: var(--danger);
+    }
+
+    .todo-toggle {
+      width: 17px;
+      height: 17px;
+      flex: 0 0 auto;
+      margin: 2px 0 0;
+      accent-color: var(--accent-strong);
+    }
+
+    .note-symbol {
+      width: 20px;
+      flex: 0 0 auto;
+      text-align: center;
+    }
+
+    .icon-button {
+      display: inline-flex;
+      width: 32px;
+      height: 32px;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      border-color: transparent;
+      background: transparent;
+      padding: 0;
+      color: var(--muted);
+    }
+
+    .icon-button:hover {
+      background: var(--panel-hover);
+      color: var(--text);
+    }
+
+    .icon-button.danger:hover {
+      color: var(--danger);
+    }
+
+    .progress-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 9px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    progress {
+      width: 110px;
+      height: 7px;
+      overflow: hidden;
+      border: 0;
+      border-radius: 999px;
+      background: var(--panel-hover);
+      accent-color: var(--accent-strong);
+    }
+
+    progress::-webkit-progress-bar {
+      background: var(--panel-hover);
+    }
+
+    progress::-webkit-progress-value {
+      background: var(--accent-strong);
+    }
+
+    .editor {
+      min-width: 0;
+      min-height: 0;
+      overflow-y: auto;
+      background: var(--panel);
+    }
+
+    .editor-content {
+      width: min(100%, 940px);
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+    }
+
+    .editor-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .editor-header .spacer {
+      flex: 1;
+    }
+
+    .editor-type {
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .editor-form {
+      display: grid;
+      gap: 14px;
+    }
+
+    .editor-form label,
+    .note-settings label {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .editor-form input,
+    .editor-form textarea,
+    .editor-form select,
+    .note-settings input,
+    .note-settings select {
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    #todo-title,
+    #note-title {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    #todo-description {
+      min-height: 90px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .check-label {
+      display: flex !important;
+      align-items: center;
+      gap: 8px !important;
+      color: var(--text) !important;
+    }
+
+    .check-label input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--accent-strong);
+    }
+
+    .editor-section {
+      margin-top: 8px;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .section-heading h2 {
+      margin: 0;
+    }
+
+    .subtask-list {
+      display: grid;
+      gap: 6px;
+      margin: 10px 0;
+    }
+
+    .subtask-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 8px;
+      background: var(--bg);
+      padding: 7px 8px;
+    }
+
+    .subtask-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 auto;
+      accent-color: var(--accent-strong);
+    }
+
+    .subtask-row span {
+      flex: 1;
+      overflow-wrap: anywhere;
+    }
+
+    .subtask-row.completed span {
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+
+    .inline-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .inline-form button {
+      flex: 0 0 auto;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .linked-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .linked-list button {
+      color: var(--accent);
+      font-size: 12px;
+    }
+
+    .note-settings {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .note-settings select[multiple] {
+      min-height: 92px;
+    }
+
+    .markdown-editor {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 14px;
+    }
+
+    .markdown-pane {
+      min-width: 0;
+    }
+
+    .markdown-pane h2 {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    #note-content {
+      min-height: 52vh;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      line-height: 1.55;
+    }
+
+    .markdown-body {
+      min-height: 52vh;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      padding: 12px;
+      overflow-wrap: anywhere;
+      line-height: 1.55;
+    }
+
+    .markdown-body h1,
+    .markdown-body h2,
+    .markdown-body h3,
+    .markdown-body h4,
+    .markdown-body h5,
+    .markdown-body h6 {
+      margin: 14px 0 8px;
+      line-height: 1.25;
+    }
+
+    .markdown-body h1:first-child,
+    .markdown-body h2:first-child,
+    .markdown-body h3:first-child,
+    .markdown-body p:first-child {
+      margin-top: 0;
+    }
+
+    .markdown-body p {
+      margin: 8px 0;
+    }
+
+    .markdown-body a {
+      color: var(--accent);
+    }
+
+    .markdown-body code {
+      border-radius: 4px;
+      background: var(--panel-hover);
+      padding: 1px 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .markdown-body pre {
+      overflow-x: auto;
+      border-radius: 8px;
+      background: var(--bg);
+      padding: 10px;
+    }
+
+    .markdown-body pre code {
+      padding: 0;
+    }
+
+    .markdown-body blockquote {
+      margin: 8px 0;
+      border-left: 3px solid var(--accent);
+      padding-left: 10px;
+      color: var(--muted);
+    }
+
+    .empty-state {
+      display: grid;
+      min-height: 220px;
+      place-content: center;
+      gap: 8px;
+      padding: 30px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .empty-state strong {
+      color: var(--text);
+      font-size: 17px;
+    }
+
+    .empty-state p {
+      max-width: 420px;
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    .shortcut-list {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 100;
+      display: flex;
+      max-width: min(420px, calc(100vw - 36px));
+      align-items: center;
+      gap: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--panel-raised);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+      padding: 10px 12px;
+    }
+
+    .toast span {
+      flex: 1;
+    }
+
+    .toast button {
+      padding: 5px 8px;
+    }
+
+    @media (max-width: 1050px) {
+      .app {
+        grid-template-columns: 200px 320px minmax(0, 1fr);
+      }
+
+      .markdown-editor {
+        grid-template-columns: 1fr;
+      }
+
+      #note-content,
+      .markdown-body {
+        min-height: 300px;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .app {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 40;
+        width: min(280px, 86vw);
+        transform: translateX(-105%);
+        transition: transform 160ms ease;
+        box-shadow: 20px 0 60px rgba(0, 0, 0, 0.45);
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .list-pane {
+        border-right: 0;
+      }
+
+      .sidebar-toggle,
+      .mobile-back {
+        display: inline-flex;
+      }
+
+      .editor {
+        display: none;
+      }
+
+      .editor.mobile-open {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: block;
+      }
+
+      .editor-content {
+        padding: 16px;
+      }
+
+      .field-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside id="sidebar" class="sidebar">
+      <div class="brand"><span class="brand-mark">✓</span><span>Todo &amp; Notes</span></div>
+      <div class="sidebar-actions">
+        <button id="new-note" class="primary" type="button">New note <kbd>N</kbd></button>
+        <button id="new-task" type="button">New task <kbd>T</kbd></button>
+      </div>
+      <nav id="views" class="nav" aria-label="Views"></nav>
+      <section class="sidebar-section">
+        <h2>Tags</h2>
+        <div id="tags" class="tag-list"></div>
+      </section>
+      <div class="sidebar-footer">
+        <button id="export-data" type="button">Export JSON</button>
+        <button id="import-data" type="button">Import JSON</button>
+        <input id="import-file" type="file" accept=".json,application/json" hidden>
+      </div>
+    </aside>
+
+    <main class="list-pane">
+      <header class="list-header">
+        <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-label="Open sidebar">☰</button>
+        <div>
+          <h1 id="view-title">Today</h1>
+          <p id="view-subtitle"></p>
+        </div>
+        <div class="search-wrap">
+          <input id="search" type="search" placeholder="Search tasks and notes" autocomplete="off">
+          <span>/</span>
+        </div>
+      </header>
+      <div id="list" class="list"></div>
+    </main>
+
+    <section id="editor" class="editor" aria-label="Editor">
+      <div id="editor-content" class="editor-content"></div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="status" hidden>
+    <span id="toast-message"></span>
+    <button id="toast-undo" type="button">Undo</button>
+    <button id="toast-close" class="icon-button" type="button" aria-label="Dismiss">×</button>
+  </div>
+
+  <script>
+    const state = {
+      todos: [],
+      notes: [],
+      tags: [],
+      today: "",
+      view: "today",
+      tag: null,
+      query: "",
+      selectedType: null,
+      selectedId: null,
+      draggedTodoId: null,
+      undo: null
+    };
+
+    const todoSaveTimers = new Map();
+    const noteSaveTimers = new Map();
+    let toastTimer = null;
+
+    const byId = (id) => document.getElementById(id);
+    const listElement = byId("list");
+    const editorElement = byId("editor");
+    const editorContent = byId("editor-content");
+    const searchInput = byId("search");
+    const sidebar = byId("sidebar");
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[character]);
+    }
+
+    async function api(path, options = {}) {
+      const config = { ...options };
+      config.headers = { ...(options.headers || {}) };
+      if (options.body) {
+        config.headers["Content-Type"] = "application/json";
+      }
+      const response = await fetch(path, config);
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || `Request failed (${response.status})`);
+      }
+      return data;
+    }
+
+    function showToast(message, undoCallback = null) {
+      state.undo = undoCallback;
+      byId("toast-message").textContent = message;
+      byId("toast-undo").hidden = !undoCallback;
+      byId("toast").hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(hideToast, 7000);
+    }
+
+    function hideToast() {
+      byId("toast").hidden = true;
+      state.undo = null;
+      clearTimeout(toastTimer);
+    }
+
+    function showError(error) {
+      showToast(error && error.message ? error.message : String(error));
+    }
+
+    function findTodo(id) {
+      return state.todos.find((todo) => todo.id === Number(id));
+    }
+
+    function findNote(id) {
+      return state.notes.find((note) => note.id === Number(id));
+    }
+
+    function syncTags() {
+      const tags = new Map();
+      for (const item of [...state.todos, ...state.notes]) {
+        for (const tag of item.tags) {
+          const key = tag.toLowerCase();
+          if (!tags.has(key)) {
+            tags.set(key, tag);
+          }
+        }
+      }
+      state.tags = [...tags.values()].sort((a, b) => a.localeCompare(b));
+    }
+
+    function replaceTodo(updated) {
+      state.todos = state.todos.map((todo) => todo.id === updated.id ? updated : todo);
+      syncTags();
+    }
+
+    function replaceNote(updated) {
+      state.notes = state.notes.map((note) => note.id === updated.id ? updated : note);
+      syncTags();
+    }
+
+    async function loadState() {
+      const data = await api("/api/state");
+      state.todos = data.todos;
+      state.notes = data.notes;
+      state.tags = data.tags;
+      state.today = data.today;
+      if (state.selectedType === "todo" && !findTodo(state.selectedId)) {
+        state.selectedType = null;
+        state.selectedId = null;
+      }
+      if (state.selectedType === "note" && !findNote(state.selectedId)) {
+        state.selectedType = null;
+        state.selectedId = null;
+      }
+      renderAll();
+    }
+
+    function renderAll() {
+      renderSidebar();
+      renderList();
+      renderEditor();
+    }
+
+    function viewCounts() {
+      const active = state.todos.filter((todo) => !todo.completed);
+      return {
+        all: state.todos.length,
+        today: active.filter((todo) => todo.due_date === state.today).length,
+        upcoming: active.filter((todo) => todo.due_date && todo.due_date > state.today).length,
+        overdue: active.filter((todo) => todo.due_date && todo.due_date < state.today).length,
+        completed: state.todos.filter((todo) => todo.completed).length,
+        notes: state.notes.length,
+        pinned: state.notes.filter((note) => note.pinned).length
+      };
+    }
+
+    function renderSidebar() {
+      const counts = viewCounts();
+      const views = [
+        ["all", "All tasks"],
+        ["today", "Today"],
+        ["upcoming", "Upcoming"],
+        ["overdue", "Overdue"],
+        ["completed", "Completed"],
+        ["notes", "Notes"],
+        ["pinned", "Pinned notes"]
+      ];
+      byId("views").innerHTML = views.map(([id, label]) => `
+        <button type="button" data-view="${id}" class="${!state.query && state.view === id && !state.tag ? "active" : ""}">
+          <span>${label}</span><span class="count">${counts[id]}</span>
+        </button>
+      `).join("");
+      byId("views").querySelectorAll("button").forEach((button) => {
+        button.addEventListener("click", () => setView(button.dataset.view));
+      });
+      byId("tags").innerHTML = state.tags.length ? state.tags.map((tag) => `
+        <button type="button" class="tag-button ${state.tag === tag ? "active" : ""}" data-tag="${escapeHtml(tag)}">
+          <span># ${escapeHtml(tag)}</span>
+        </button>
+      `).join("") : '<p class="muted">No tags yet</p>';
+      byId("tags").querySelectorAll("button").forEach((button) => {
+        button.addEventListener("click", () => setTag(button.dataset.tag));
+      });
+    }
+
+    function setView(view) {
+      state.view = view;
+      state.tag = null;
+      state.query = "";
+      searchInput.value = "";
+      sidebar.classList.remove("open");
+      renderSidebar();
+      renderList();
+    }
+
+    function setTag(tag) {
+      state.view = "tag";
+      state.tag = tag;
+      state.query = "";
+      searchInput.value = "";
+      sidebar.classList.remove("open");
+      renderSidebar();
+      renderList();
+    }
+
+    function matchesQuery(item, type) {
+      const query = state.query.trim().toLowerCase();
+      if (!query) {
+        return true;
+      }
+      if (type === "todo") {
+        return [item.title, item.description, ...item.tags, ...item.subtasks.map((subtask) => subtask.title)]
+          .join(" ").toLowerCase().includes(query);
+      }
+      return [item.title, item.content, ...item.tags].join(" ").toLowerCase().includes(query);
+    }
+
+    function visibleItems() {
+      let todos = [];
+      let notes = [];
+      if (state.query.trim()) {
+        todos = state.todos.filter((todo) => matchesQuery(todo, "todo"));
+        notes = state.notes.filter((note) => matchesQuery(note, "note"));
+      } else if (state.view === "notes") {
+        notes = [...state.notes];
+      } else if (state.view === "pinned") {
+        notes = state.notes.filter((note) => note.pinned);
+      } else if (state.view === "tag") {
+        todos = state.todos.filter((todo) => todo.tags.includes(state.tag));
+        notes = state.notes.filter((note) => note.tags.includes(state.tag));
+      } else {
+        todos = state.todos.filter((todo) => {
+          if (state.view === "all") return true;
+          if (state.view === "completed") return todo.completed;
+          if (todo.completed) return false;
+          if (state.view === "today") return todo.due_date === state.today;
+          if (state.view === "upcoming") return todo.due_date && todo.due_date > state.today;
+          if (state.view === "overdue") return todo.due_date && todo.due_date < state.today;
+          return false;
+        });
+      }
+      todos.sort((a, b) => a.position - b.position || a.id - b.id);
+      notes.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updated_at.localeCompare(a.updated_at));
+      return [
+        ...todos.map((item) => ({ type: "todo", item })),
+        ...notes.map((item) => ({ type: "note", item }))
+      ];
+    }
+
+    function viewTitle() {
+      if (state.query.trim()) return `Search: ${state.query.trim()}`;
+      if (state.view === "tag") return `# ${state.tag}`;
+      return {
+        all: "All tasks",
+        today: "Today",
+        upcoming: "Upcoming",
+        overdue: "Overdue",
+        completed: "Completed",
+        notes: "Notes",
+        pinned: "Pinned notes"
+      }[state.view] || "Items";
+    }
+
+    function tagHtml(tags) {
+      return tags.length ? `<div class="tag-row">${tags.map((tag) => `<span class="tag">#${escapeHtml(tag)}</span>`).join("")}</div>` : "";
+    }
+
+    function itemCard({ type, item }) {
+      const selected = state.selectedType === type && state.selectedId === item.id;
+      if (type === "note") {
+        const excerpt = item.content.replace(/[#*_>`\[\]]/g, "").trim();
+        return `
+          <article class="item-card ${selected ? "selected" : ""}" data-type="note" data-id="${item.id}">
+            <div class="item-main">
+              <span class="note-symbol">${item.pinned ? "📌" : "▤"}</span>
+              <div class="item-body" role="button" tabindex="0">
+                <div class="item-title-row"><h3 class="item-title">${escapeHtml(item.title || "Untitled note")}</h3></div>
+                ${excerpt ? `<p class="item-excerpt">${escapeHtml(excerpt)}</p>` : ""}
+                ${tagHtml(item.tags)}
+              </div>
+              <button class="icon-button danger delete-item" type="button" title="Delete note" aria-label="Delete note">×</button>
+            </div>
+          </article>
+        `;
+      }
+      const progress = item.subtask_progress;
+      const overdue = item.due_date && !item.completed && item.due_date < state.today;
+      const canDrag = !state.query.trim() && !["notes", "pinned", "tag"].includes(state.view);
+      return `
+        <article class="item-card ${selected ? "selected" : ""} ${item.completed ? "completed" : ""}" data-type="todo" data-id="${item.id}" draggable="${canDrag}">
+          <div class="item-main">
+            <input class="todo-toggle" type="checkbox" ${item.completed ? "checked" : ""} aria-label="Toggle task complete">
+            <div class="item-body" role="button" tabindex="0">
+              <div class="item-title-row"><h3 class="item-title">${escapeHtml(item.title)}</h3></div>
+              ${item.description ? `<p class="item-excerpt">${escapeHtml(item.description)}</p>` : ""}
+              <div class="item-meta">
+                ${item.due_date ? `<span class="badge ${overdue ? "overdue" : ""}">${escapeHtml(item.due_date)}</span>` : ""}
+                <span class="badge ${item.priority}">${item.priority}</span>
+              </div>
+              ${tagHtml(item.tags)}
+              ${progress.total ? `<div class="progress-row"><progress max="100" value="${progress.percent}"></progress><span>${progress.completed}/${progress.total} subtasks</span></div>` : ""}
+            </div>
+            <button class="icon-button danger delete-item" type="button" title="Delete task" aria-label="Delete task">×</button>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderList() {
+      const items = visibleItems();
+      byId("view-title").textContent = viewTitle();
+      byId("view-subtitle").textContent = `${items.length} ${items.length === 1 ? "item" : "items"}`;
+      if (!items.length) {
+        const message = state.query.trim()
+          ? "No tasks or notes match your search."
+          : state.view === "completed"
+            ? "Completed tasks will appear here."
+            : state.view === "notes" || state.view === "pinned"
+              ? "Create a note with the N shortcut."
+              : "Nothing in this view yet. Press T to create a task.";
+        listElement.innerHTML = `<div class="empty-state"><strong>Empty</strong><p>${message}</p></div>`;
+        return;
+      }
+      listElement.innerHTML = items.map(itemCard).join("");
+    }
+
+    function selectItem(type, id) {
+      state.selectedType = type;
+      state.selectedId = Number(id);
+      editorElement.classList.add("mobile-open");
+      renderList();
+      renderEditor();
+    }
+
+    function closeMobileEditor() {
+      editorElement.classList.remove("mobile-open");
+    }
+
+    function emptyEditor() {
+      editorContent.innerHTML = `
+        <div class="empty-state">
+          <strong>Select an item to edit</strong>
+          <p>Choose a task or note from the list, or create something new.</p>
+          <div class="shortcut-list">
+            <span><kbd>T</kbd> new task</span>
+            <span><kbd>N</kbd> new note</span>
+            <span><kbd>/</kbd> search</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEditor() {
+      if (state.selectedType === "todo") {
+        const todo = findTodo(state.selectedId);
+        if (todo) {
+          renderTodoEditor(todo);
+          return;
+        }
+      }
+      if (state.selectedType === "note") {
+        const note = findNote(state.selectedId);
+        if (note) {
+          renderNoteEditor(note);
+          return;
+        }
+      }
+      emptyEditor();
+    }
+
+    function renderTodoEditor(todo) {
+      const progress = todo.subtask_progress;
+      const linkedNotes = state.notes.filter((note) => todo.note_ids.includes(note.id));
+      editorContent.innerHTML = `
+        <div class="editor-header">
+          <button id="mobile-back" class="icon-button mobile-back" type="button" aria-label="Back to list">←</button>
+          <span class="editor-type">Task</span>
+          <span class="spacer"></span>
+          <button id="delete-todo" class="icon-button danger" type="button" title="Delete task">Delete</button>
+        </div>
+        <div id="todo-form" class="editor-form">
+          <label>Title<input id="todo-title" value="${escapeHtml(todo.title)}" required></label>
+          <label>Description<textarea id="todo-description" placeholder="Add details">${escapeHtml(todo.description)}</textarea></label>
+          <div class="field-row">
+            <label>Due date<input id="todo-due" type="date" value="${escapeHtml(todo.due_date || "")}"></label>
+            <label>Priority
+              <select id="todo-priority">
+                ${["low", "medium", "high"].map((priority) => `<option value="${priority}" ${todo.priority === priority ? "selected" : ""}>${priority}</option>`).join("")}
+              </select>
+            </label>
+          </div>
+          <label>Tags <span class="muted">(comma separated)</span><input id="todo-tags" value="${escapeHtml(todo.tags.join(", "))}" placeholder="work, personal"></label>
+          <label class="check-label"><input id="todo-completed" type="checkbox" ${todo.completed ? "checked" : ""}> Completed</label>
+          <section class="editor-section">
+            <div class="section-heading">
+              <h2>Subtasks</h2>
+              <span class="muted">${progress.completed}/${progress.total} · ${progress.percent}%</span>
+            </div>
+            ${progress.total ? `<progress max="100" value="${progress.percent}"></progress>` : ""}
+            <div class="subtask-list">
+              ${todo.subtasks.map((subtask) => `
+                <div class="subtask-row ${subtask.completed ? "completed" : ""}" data-subtask-id="${subtask.id}">
+                  <input class="subtask-toggle" type="checkbox" ${subtask.completed ? "checked" : ""} aria-label="Toggle subtask">
+                  <span>${escapeHtml(subtask.title)}</span>
+                  <button class="icon-button danger delete-subtask" type="button" aria-label="Delete subtask">×</button>
+                </div>
+              `).join("")}
+            </div>
+            <form id="subtask-form" class="inline-form">
+              <input id="subtask-title" placeholder="Add a subtask" autocomplete="off">
+              <button type="submit">Add</button>
+            </form>
+          </section>
+          <section class="editor-section">
+            <h2>Linked notes</h2>
+            ${linkedNotes.length ? `<div class="linked-list">${linkedNotes.map((note) => `<button type="button" class="link-note" data-note-id="${note.id}">${escapeHtml(note.title || "Untitled note")}</button>`).join("")}</div>` : '<p class="muted">Link this task from a note editor.</p>'}
+          </section>
+        </div>
+      `;
+
+      byId("mobile-back").addEventListener("click", closeMobileEditor);
+      byId("delete-todo").addEventListener("click", () => deleteItem("todo", todo.id));
+      byId("todo-title").addEventListener("input", () => scheduleTodoSave(todo.id));
+      byId("todo-description").addEventListener("input", () => scheduleTodoSave(todo.id));
+      for (const id of ["todo-due", "todo-priority", "todo-tags", "todo-completed"]) {
+        byId(id).addEventListener("change", () => saveTodoNow(todo.id));
+      }
+      byId("subtask-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const input = byId("subtask-title");
+        const title = input.value.trim();
+        if (!title) return;
+        try {
+          await api(`/api/todos/${todo.id}/subtasks`, { method: "POST", body: JSON.stringify({ title }) });
+          input.value = "";
+          await loadState();
+        } catch (error) {
+          showError(error);
+        }
+      });
+      editorContent.querySelectorAll(".subtask-toggle").forEach((input) => {
+        input.addEventListener("change", async () => {
+          const row = input.closest(".subtask-row");
+          try {
+            await api(`/api/subtasks/${row.dataset.subtaskId}`, {
+              method: "PUT",
+              body: JSON.stringify({ completed: input.checked })
+            });
+            await loadState();
+          } catch (error) {
+            showError(error);
+          }
+        });
+      });
+      editorContent.querySelectorAll(".delete-subtask").forEach((button) => {
+        button.addEventListener("click", async () => {
+          const row = button.closest(".subtask-row");
+          try {
+            const result = await api(`/api/subtasks/${row.dataset.subtaskId}`, { method: "DELETE" });
+            await loadState();
+            showToast("Subtask deleted", async () => {
+              const subtask = result.subtask;
+              await api(`/api/todos/${subtask.todo_id}/subtasks`, {
+                method: "POST",
+                body: JSON.stringify({
+                  title: subtask.title,
+                  completed: subtask.completed,
+                  position: subtask.position
+                })
+              });
+              await loadState();
+            });
+          } catch (error) {
+            showError(error);
+          }
+        });
+      });
+      editorContent.querySelectorAll(".link-note").forEach((button) => {
+        button.addEventListener("click", () => selectItem("note", button.dataset.noteId));
+      });
+    }
+
+    function collectTodoForm() {
+      const titleInput = byId("todo-title");
+      if (!titleInput) return null;
+      return {
+        title: titleInput.value,
+        description: byId("todo-description").value,
+        due_date: byId("todo-due").value || null,
+        priority: byId("todo-priority").value,
+        tags: byId("todo-tags").value.split(",").map((tag) => tag.trim()).filter(Boolean),
+        completed: byId("todo-completed").checked
+      };
+    }
+
+    function scheduleTodoSave(id) {
+      const payload = collectTodoForm();
+      if (!payload) return;
+      clearTimeout(todoSaveTimers.get(id));
+      const timer = setTimeout(() => {
+        todoSaveTimers.delete(id);
+        saveTodo(id, payload);
+      }, 450);
+      todoSaveTimers.set(id, timer);
+    }
+
+    function saveTodoNow(id) {
+      clearTimeout(todoSaveTimers.get(id));
+      todoSaveTimers.delete(id);
+      const payload = collectTodoForm();
+      if (payload) saveTodo(id, payload);
+    }
+
+    async function saveTodo(id, payload) {
+      if (!payload.title.trim()) {
+        showToast("Task title is required");
+        return;
+      }
+      try {
+        const updated = await api(`/api/todos/${id}`, { method: "PUT", body: JSON.stringify(payload) });
+        replaceTodo(updated);
+        renderSidebar();
+        renderList();
+      } catch (error) {
+        showError(error);
+      }
+    }
+
+    function inlineMarkdown(value) {
+      const codeSpans = [];
+      let text = escapeHtml(value);
+      text = text.replace(/`([^`]+)`/g, (_match, code) => {
+        codeSpans.push(code);
+        return `\u0000${codeSpans.length - 1}\u0000`;
+      });
+      text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+      text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      text = text.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+      text = text.replace(/\u0000(\d+)\u0000/g, (_match, index) => `<code>${codeSpans[Number(index)]}</code>`);
+      return text;
+    }
+
+    function renderMarkdown(markdown) {
+      const lines = String(markdown || "").replace(/\r\n/g, "\n").split("\n");
+      let html = "";
+      let paragraph = [];
+      let listType = null;
+      let inCodeBlock = false;
+      let codeLines = [];
+
+      function flushParagraph() {
+        if (paragraph.length) {
+          html += `<p>${paragraph.map(inlineMarkdown).join("<br>")}</p>`;
+          paragraph = [];
+        }
+      }
+
+      function closeList() {
+        if (listType) {
+          html += `</${listType}>`;
+          listType = null;
+        }
+      }
+
+      function closeBlocks() {
+        flushParagraph();
+        closeList();
+      }
+
+      for (const line of lines) {
+        if (line.trim().startsWith("```")) {
+          if (inCodeBlock) {
+            html += `<pre><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`;
+            codeLines = [];
+            inCodeBlock = false;
+          } else {
+            closeBlocks();
+            inCodeBlock = true;
+          }
+          continue;
+        }
+        if (inCodeBlock) {
+          codeLines.push(line);
+          continue;
+        }
+        if (!line.trim()) {
+          closeBlocks();
+          continue;
+        }
+        const heading = line.match(/^(#{1,6})\s+(.+)$/);
+        if (heading) {
+          closeBlocks();
+          const level = heading[1].length;
+          html += `<h${level}>${inlineMarkdown(heading[2])}</h${level}>`;
+          continue;
+        }
+        const unordered = line.match(/^\s*[-*+]\s+(.+)$/);
+        if (unordered) {
+          flushParagraph();
+          if (listType !== "ul") {
+            closeList();
+            html += "<ul>";
+            listType = "ul";
+          }
+          html += `<li>${inlineMarkdown(unordered[1])}</li>`;
+          continue;
+        }
+        const ordered = line.match(/^\s*\d+\.\s+(.+)$/);
+        if (ordered) {
+          flushParagraph();
+          if (listType !== "ol") {
+            closeList();
+            html += "<ol>";
+            listType = "ol";
+          }
+          html += `<li>${inlineMarkdown(ordered[1])}</li>`;
+          continue;
+        }
+        const quote = line.match(/^\s*>\s?(.*)$/);
+        if (quote) {
+          closeBlocks();
+          html += `<blockquote>${inlineMarkdown(quote[1])}</blockquote>`;
+          continue;
+        }
+        closeList();
+        paragraph.push(line);
+      }
+      if (inCodeBlock) {
+        html += `<pre><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`;
+      }
+      closeBlocks();
+      return html || '<p class="muted">Nothing to preview</p>';
+    }
+
+    function renderNoteEditor(note) {
+      editorContent.innerHTML = `
+        <div class="editor-header">
+          <button id="mobile-back" class="icon-button mobile-back" type="button" aria-label="Back to list">←</button>
+          <span class="editor-type">Note</span>
+          <span class="spacer"></span>
+          <button id="pin-note" type="button">${note.pinned ? "Unpin" : "Pin"}</button>
+          <button id="delete-note" class="icon-button danger" type="button" title="Delete note">Delete</button>
+        </div>
+        <div class="note-settings">
+          <label>Title<input id="note-title" value="${escapeHtml(note.title)}" placeholder="Untitled note"></label>
+          <label>Tags <span class="muted">(comma separated, shared with tasks)</span><input id="note-tags" value="${escapeHtml(note.tags.join(", "))}" placeholder="work, ideas"></label>
+          <label>Linked tasks <span class="muted">(Ctrl/Cmd-click for multiple)</span>
+            <select id="note-links" multiple>
+              ${state.todos.map((todo) => `<option value="${todo.id}" ${note.todo_ids.includes(todo.id) ? "selected" : ""}>${escapeHtml(todo.title)}</option>`).join("")}
+            </select>
+          </label>
+          <span id="autosave-status" class="muted">Autosaves while typing</span>
+        </div>
+        <div class="markdown-editor">
+          <section class="markdown-pane">
+            <h2>Markdown</h2>
+            <textarea id="note-content" placeholder="# Start writing…">${escapeHtml(note.content)}</textarea>
+          </section>
+          <section class="markdown-pane">
+            <h2>Live preview</h2>
+            <div id="note-preview" class="markdown-body">${renderMarkdown(note.content)}</div>
+          </section>
+        </div>
+      `;
+
+      byId("mobile-back").addEventListener("click", closeMobileEditor);
+      byId("delete-note").addEventListener("click", () => deleteItem("note", note.id));
+      byId("pin-note").addEventListener("click", async () => {
+        try {
+          const updated = await api(`/api/notes/${note.id}`, {
+            method: "PUT",
+            body: JSON.stringify({ pinned: !note.pinned })
+          });
+          replaceNote(updated);
+          await loadState();
+        } catch (error) {
+          showError(error);
+        }
+      });
+      byId("note-title").addEventListener("input", () => scheduleNoteSave(note.id));
+      byId("note-content").addEventListener("input", () => {
+        byId("note-preview").innerHTML = renderMarkdown(byId("note-content").value);
+        scheduleNoteSave(note.id);
+      });
+      byId("note-tags").addEventListener("input", () => scheduleNoteSave(note.id));
+      byId("note-links").addEventListener("change", () => saveNoteNow(note.id));
+    }
+
+    function collectNoteForm() {
+      const titleInput = byId("note-title");
+      if (!titleInput) return null;
+      return {
+        title: titleInput.value,
+        content: byId("note-content").value,
+        tags: byId("note-tags").value.split(",").map((tag) => tag.trim()).filter(Boolean),
+        todo_ids: [...byId("note-links").selectedOptions].map((option) => Number(option.value))
+      };
+    }
+
+    function scheduleNoteSave(id) {
+      const payload = collectNoteForm();
+      if (!payload) return;
+      byId("autosave-status").textContent = "Saving…";
+      clearTimeout(noteSaveTimers.get(id));
+      const timer = setTimeout(() => {
+        noteSaveTimers.delete(id);
+        saveNote(id, payload);
+      }, 500);
+      noteSaveTimers.set(id, timer);
+    }
+
+    function saveNoteNow(id) {
+      clearTimeout(noteSaveTimers.get(id));
+      noteSaveTimers.delete(id);
+      const payload = collectNoteForm();
+      if (payload) saveNote(id, payload);
+    }
+
+    async function saveNote(id, payload) {
+      try {
+        const updated = await api(`/api/notes/${id}`, { method: "PUT", body: JSON.stringify(payload) });
+        replaceNote(updated);
+        const status = byId("autosave-status");
+        if (status && state.selectedType === "note" && state.selectedId === id) {
+          status.textContent = `Saved ${new Date().toLocaleTimeString()}`;
+        }
+        renderSidebar();
+        renderList();
+      } catch (error) {
+        const status = byId("autosave-status");
+        if (status) status.textContent = "Save failed";
+        showError(error);
+      }
+    }
+
+    async function createTodo() {
+      try {
+        const payload = { title: "New task", priority: "medium" };
+        if (state.view === "today") payload.due_date = state.today;
+        if (state.view === "tag") payload.tags = [state.tag];
+        const todo = await api("/api/todos", { method: "POST", body: JSON.stringify(payload) });
+        await loadState();
+        selectItem("todo", todo.id);
+        const input = byId("todo-title");
+        if (input) {
+          input.focus();
+          input.select();
+        }
+      } catch (error) {
+        showError(error);
+      }
+    }
+
+    async function createNote() {
+      try {
+        const payload = { title: "Untitled note", content: "" };
+        if (state.view === "tag") payload.tags = [state.tag];
+        const note = await api("/api/notes", { method: "POST", body: JSON.stringify(payload) });
+        await loadState();
+        selectItem("note", note.id);
+        const input = byId("note-title");
+        if (input) {
+          input.focus();
+          input.select();
+        }
+      } catch (error) {
+        showError(error);
+      }
+    }
+
+    async function deleteItem(type, id) {
+      try {
+        clearTimeout(type === "todo" ? todoSaveTimers.get(id) : noteSaveTimers.get(id));
+        await api(`/api/${type === "todo" ? "todos" : "notes"}/${id}`, { method: "DELETE" });
+        if (state.selectedType === type && state.selectedId === Number(id)) {
+          state.selectedType = null;
+          state.selectedId = null;
+          closeMobileEditor();
+        }
+        await loadState();
+        showToast(`${type === "todo" ? "Task" : "Note"} deleted`, async () => {
+          await api(`/api/${type === "todo" ? "todos" : "notes"}/${id}/restore`, { method: "POST" });
+          await loadState();
+          selectItem(type, id);
+        });
+      } catch (error) {
+        showError(error);
+      }
+    }
+
+    async function toggleTodo(id, completed) {
+      try {
+        const updated = await api(`/api/todos/${id}`, {
+          method: "PUT",
+          body: JSON.stringify({ completed })
+        });
+        replaceTodo(updated);
+        await loadState();
+      } catch (error) {
+        showError(error);
+      }
+    }
+
+    listElement.addEventListener("click", (event) => {
+      const card = event.target.closest(".item-card");
+      if (!card) return;
+      if (event.target.closest(".delete-item")) {
+        deleteItem(card.dataset.type, card.dataset.id);
+        return;
+      }
+      if (event.target.closest("input, button")) return;
+      selectItem(card.dataset.type, card.dataset.id);
+    });
+
+    listElement.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      const body = event.target.closest(".item-body");
+      if (!body) return;
+      event.preventDefault();
+      const card = body.closest(".item-card");
+      selectItem(card.dataset.type, card.dataset.id);
+    });
+
+    listElement.addEventListener("change", (event) => {
+      if (!event.target.classList.contains("todo-toggle")) return;
+      const card = event.target.closest(".item-card");
+      toggleTodo(card.dataset.id, event.target.checked);
+    });
+
+    listElement.addEventListener("dragstart", (event) => {
+      const card = event.target.closest('.item-card[draggable="true"]');
+      if (!card || card.dataset.type !== "todo") return;
+      state.draggedTodoId = Number(card.dataset.id);
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", String(state.draggedTodoId));
+    });
+
+    listElement.addEventListener("dragover", (event) => {
+      const card = event.target.closest('.item-card[data-type="todo"]');
+      if (!card || !state.draggedTodoId || card.dataset.id === String(state.draggedTodoId)) return;
+      event.preventDefault();
+      card.classList.add("drag-over");
+    });
+
+    listElement.addEventListener("dragleave", (event) => {
+      const card = event.target.closest(".item-card");
+      if (card) card.classList.remove("drag-over");
+    });
+
+    listElement.addEventListener("drop", async (event) => {
+      const target = event.target.closest('.item-card[data-type="todo"]');
+      if (!target || !state.draggedTodoId) return;
+      event.preventDefault();
+      const draggedId = state.draggedTodoId;
+      const targetId = Number(target.dataset.id);
+      state.draggedTodoId = null;
+      const ids = visibleItems()
+        .filter((entry) => entry.type === "todo")
+        .map((entry) => entry.item.id);
+      const from = ids.indexOf(draggedId);
+      const to = ids.indexOf(targetId);
+      if (from < 0 || to < 0 || from === to) return;
+      ids.splice(from, 1);
+      ids.splice(to, 0, draggedId);
+      try {
+        await api("/api/todos/reorder", { method: "PUT", body: JSON.stringify({ ids }) });
+        await loadState();
+      } catch (error) {
+        showError(error);
+      }
+    });
+
+    listElement.addEventListener("dragend", () => {
+      state.draggedTodoId = null;
+      listElement.querySelectorAll(".drag-over").forEach((card) => card.classList.remove("drag-over"));
+    });
+
+    searchInput.addEventListener("input", () => {
+      state.query = searchInput.value;
+      renderSidebar();
+      renderList();
+    });
+
+    byId("new-task").addEventListener("click", createTodo);
+    byId("new-note").addEventListener("click", createNote);
+    byId("sidebar-toggle").addEventListener("click", () => sidebar.classList.toggle("open"));
+
+    byId("export-data").addEventListener("click", async () => {
+      try {
+        const data = await api("/api/export");
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `todo-notes-${state.today || "export"}.json`;
+        link.click();
+        URL.revokeObjectURL(url);
+      } catch (error) {
+        showError(error);
+      }
+    });
+
+    byId("import-data").addEventListener("click", () => byId("import-file").click());
+    byId("import-file").addEventListener("change", async (event) => {
+      const file = event.target.files[0];
+      event.target.value = "";
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        await api("/api/import", { method: "POST", body: JSON.stringify(data) });
+        state.selectedType = null;
+        state.selectedId = null;
+        await loadState();
+        showToast("Import complete");
+      } catch (error) {
+        showError(error);
+      }
+    });
+
+    byId("toast-close").addEventListener("click", hideToast);
+    byId("toast-undo").addEventListener("click", async () => {
+      const callback = state.undo;
+      hideToast();
+      if (!callback) return;
+      try {
+        await callback();
+      } catch (error) {
+        showError(error);
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      const target = event.target;
+      const typing = target instanceof HTMLElement && (
+        ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable
+      );
+      if (event.key === "Escape") {
+        closeMobileEditor();
+        sidebar.classList.remove("open");
+        searchInput.blur();
+        return;
+      }
+      if (typing || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key === "/") {
+        event.preventDefault();
+        searchInput.focus();
+      } else if (event.key.toLowerCase() === "n") {
+        event.preventDefault();
+        createNote();
+      } else if (event.key.toLowerCase() === "t") {
+        event.preventDefault();
+        createTodo();
+      }
+    });
+
+    loadState().catch(showError);
+  </script>
+</body>
+</html>
